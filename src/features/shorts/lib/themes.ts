@@ -8,7 +8,7 @@ export const videoThemes: Record<VideoTheme, { title: string; background: string
   ember: { title: 'Ember', background: '#271316', surface: '#52262a', foreground: '#fff7ed', muted: '#e9c6be', accent: '#ffb284' },
 };
 export const defaultSettings: StudioSettings = {
-  layout: 'split', previewFocus: false, mirror: true, microphone: true, countIn: true, currentIndex: 0, activeFactId: null,
+  layout: 'split', outputFormat: 'vertical', previewFocus: false, mirror: true, microphone: true, countIn: true, currentIndex: 0, activeFactId: null,
   textScale: 1, theme: 'midnight', uiTheme: 'dark', accent: '#81aaff', backgroundColor: '#0b1221',
   contentBackground: '', font: 'modern', textAlign: 'left', brand: 'THE FACT FILE',
   showBrand: true, showCounter: true, showDescription: true, mediaFit: 'cover', splitRatio: .5,

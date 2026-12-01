@@ -1,6 +1,6 @@
 import './studio.css';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Check, Clapperboard, Palette, Plus, SlidersHorizontal, Camera, Pencil } from 'lucide-react';
+import { Palette, Plus, SlidersHorizontal, Camera, Sun, Moon, X, Library } from 'lucide-react';
 import { toast } from 'sonner';
 import { useFacts } from './state/facts-context';
 import { useCamera } from './hooks/useCamera';
@@ -9,17 +9,13 @@ import { useStageRecorder } from './hooks/useStageRecorder';
 import { useCameraBackground } from './hooks/useCameraBackground';
 import { useMediaPlayback } from './hooks/useMediaPlayback';
 import { mediaPresentation } from './lib/mediaPresentation';
-import { MediaFramingControls } from './components/MediaFramingControls';
+import { StudioLibrary } from './components/StudioLibrary';
 import { useStudioHotkeys } from './hooks/useStudioHotkeys';
-import { StudioHeader } from './components/StudioHeader';
 import { StudioPreview } from './components/StudioPreview';
 import { FactEditor } from './components/FactEditor';
-import { FactLineup } from './components/FactLineup';
 import { LayoutPicker } from './components/LayoutPicker';
 import { AppearancePanel } from './components/AppearancePanel';
 import { CameraPanel } from './components/CameraPanel';
-import { RecordingLibrary } from './components/RecordingLibrary';
-import { LibraryTools } from './components/LibraryTools';
 import { SettingRange, SettingToggle } from './components/SettingControls';
 import type { CameraLayout, Fact, StudioSettings, MediaPresentation } from './types';
 import { cn } from '@/lib/utils';
@@ -37,6 +33,12 @@ export default function ShortsStudio() {
   useEffect(() => { document.documentElement.dataset.uiTheme = settings.uiTheme; }, [settings.uiTheme]);
   const [tab, setTab] = useState<'scene' | 'style' | 'camera'>('scene');
   const [mediaIndex, setMediaIndex] = useState(0);
+  const [openPanel, setOpenPanel] = useState<'controls' | 'library' | null>(null);
+  useEffect(() => {
+    const close = (event: KeyboardEvent) => { if (event.key === 'Escape') setOpenPanel(null); };
+    window.addEventListener('keydown', close);
+    return () => window.removeEventListener('keydown', close);
+  }, []);
   const [reframe, setReframe] = useState(true);
   const activeMediaIndex = Math.min(mediaIndex, Math.max(0, (currentFact?.media.items.length || 1) - 1));
   const activeAsset = currentFact?.media.items[activeMediaIndex];
@@ -47,7 +49,7 @@ export default function ShortsStudio() {
   const [muted, setMuted] = useState(false);
   const [editor, setEditor] = useState<{ fact: Fact | null } | null>(null);
   const countTimer = useRef<ReturnType<typeof setInterval>>();
-  const locked = recorder.status !== 'idle' || countdown !== null;
+  const locked = recorder.status !== 'idle' || countdown !== null || recorder.deletingRecording !== null;
   const recording = recorder.status === 'recording' || recorder.status === 'paused';
 
   const patchSettings = useCallback((patch: Partial<StudioSettings>) => setSettings(prev => ({ ...prev, ...patch })), [setSettings]);
@@ -66,7 +68,7 @@ export default function ShortsStudio() {
   }, [patchSettings, clearDrawing]);
   const fullscreen = useCallback(() => {
     if (document.fullscreenElement) void document.exitFullscreen();
-    else void stageRef.current?.parentElement?.requestFullscreen?.().catch(() => toast.error('Fullscreen is unavailable in this browser.'));
+    else void stageRef.current?.closest<HTMLElement>('.studio-preview-panel')?.requestFullscreen?.().catch(() => toast.error('Fullscreen is unavailable in this browser.'));
   }, []);
   const start = recorder.start;
   const startRecording = useCallback(() => {
@@ -88,13 +90,18 @@ export default function ShortsStudio() {
   useStudioHotkeys({ onLayout: changeLayout, onPrevious: () => goTo(currentIndex - 1), onNext: () => goTo(currentIndex + 1), onPreviousMedia: () => changeMedia(-1), onNextMedia: () => changeMedia(1), onRecord: () => { if (recording) recorder.stop(); else startRecording(); }, onPause: () => { if (recorder.status === 'recording') recorder.pause(); else if (recorder.status === 'paused') recorder.resume(); }, onFullscreen: fullscreen, onVideoToggle: () => { if (activeAsset?.type === 'video') playback.toggle(); } });
   const openEditor = (fact: Fact | null) => { if (!locked) setEditor({ fact }); };
 
-  return <div className="studio-workspace min-h-screen bg-background text-foreground" data-ui-theme={settings.uiTheme}>
-    <StudioHeader storageError={storageError} uiTheme={settings.uiTheme} onThemeChange={() => patchSettings({ uiTheme: settings.uiTheme === 'dark' ? 'light' : 'dark' })} />
+  return <div className="studio-workspace bg-background text-foreground" data-ui-theme={settings.uiTheme}>
     <main className="studio-main">
-      {storageError && <div role="alert" className="mb-5 rounded-xl border border-amber-400/30 bg-amber-400/10 p-4 text-sm text-amber-500">{storageError}</div>}
-      <div className="studio-heading"><div><div className="mb-2 flex items-center gap-2 text-xs font-semibold tracking-[.18em] text-blue-300"><Clapperboard className="h-4 w-4" />CREATE SOMETHING WORTH WATCHING</div><h1 className="text-3xl font-bold tracking-tight sm:text-4xl">Your short. Your way<span className="text-blue-400">.</span></h1><p className="mt-2 text-sm text-muted-foreground">From the first spark to the final take, it all happens here.</p></div><button disabled={locked} onClick={() => openEditor(null)} className="flex items-center justify-center gap-2 rounded-xl bg-blue-400 px-5 py-3 text-sm font-semibold text-slate-950 hover:bg-blue-300 disabled:opacity-40"><Plus className="h-4 w-4" />Add a fact</button></div>
-      <div className={cn("studio-grid", settings.previewFocus && "is-preview-focus")}>
-        <aside className="studio-settings">
+      <div className="studio-tools" aria-label="Workspace tools">
+        <button aria-expanded={openPanel === 'controls'} aria-controls="studio-controls" onClick={() => setOpenPanel(openPanel === 'controls' ? null : 'controls')} className={cn('workspace-panel-toggle controls-toggle', openPanel === 'controls' && 'is-active')}><SlidersHorizontal className="h-4 w-4" />Controls</button>
+        <button aria-expanded={openPanel === 'library'} aria-controls="studio-library" onClick={() => setOpenPanel(openPanel === 'library' ? null : 'library')} className={cn('workspace-panel-toggle library-toggle', openPanel === 'library' && 'is-active')}><Library className="h-4 w-4" />Lineup & takes</button>
+        <button disabled={locked} onClick={() => openEditor(null)} className="ml-auto flex items-center gap-2 rounded-lg bg-blue-400 px-3 py-2 text-xs font-semibold text-slate-950 hover:bg-blue-300 disabled:opacity-40"><Plus className="h-4 w-4" />Add a fact</button>
+        <button onClick={() => patchSettings({ uiTheme: settings.uiTheme === 'dark' ? 'light' : 'dark' })} className="studio-icon-button" aria-label={settings.uiTheme === 'dark' ? 'Use light workspace' : 'Use dark workspace'}>{settings.uiTheme === 'dark' ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}</button>
+      </div>
+      {storageError && <div role="alert" className="rounded-lg border border-amber-400/30 bg-amber-400/10 p-2 text-xs text-amber-500">{storageError}</div>}
+      <div className={cn("studio-grid", settings.previewFocus && "is-preview-focus", openPanel && `show-${openPanel}`)}>
+        <aside id="studio-controls" aria-label="Studio settings" className="studio-settings">
+          <button onClick={() => setOpenPanel(null)} className="panel-close studio-icon-button" aria-label="Close controls"><X className="h-4 w-4" /></button>
           <div className="studio-tab-bar" role="tablist" aria-label="Studio controls">{([{ id: 'scene', label: 'Scene', icon: SlidersHorizontal }, { id: 'style', label: 'Style', icon: Palette }, { id: 'camera', label: 'Camera', icon: Camera }] as const).map(item => <button key={item.id} id={`tab-${item.id}`} role="tab" aria-selected={tab === item.id} aria-controls={`panel-${item.id}`} onClick={() => setTab(item.id)} className={cn('studio-tab', tab === item.id && 'is-active')}><item.icon className="h-3.5 w-3.5" />{item.label}</button>)}</div>
           <div role="tabpanel" id={`panel-${tab}`} aria-labelledby={`tab-${tab}`} className="studio-settings-scroll">
             {tab === 'scene' && <section className="studio-panel"><h2 className="text-sm font-semibold">Set the scene</h2><p className="mb-5 mt-1 text-xs leading-relaxed text-muted-foreground">Switch layouts anytime, even while recording.</p><LayoutPicker value={settings.layout} onChange={changeLayout} />
@@ -108,16 +115,9 @@ export default function ShortsStudio() {
             {tab === 'camera' && <CameraPanel camera={camera} settings={settings} onChange={patchSettings} locked={locked} recording={recording} muted={muted} onMute={() => { setMuted(!muted); recorder.setMuted(!muted); }} effectStatus={background.status} effectError={background.error} />}
           </div>
         </aside>
-        <StudioPreview fact={currentFact} index={currentIndex} total={facts.length} settings={settings} stream={camera.stream} processedCamera={background.frameRef} stageRef={stageRef} recorder={recorder} countdown={countdown} mediaIndex={activeMediaIndex} playback={playback} framing={framing} reframe={reframe} onReframe={setReframe} onFraming={patchFraming} onGoTo={goTo} onMedia={index => { setMediaIndex(index); clearDrawing(); }} onFullscreen={fullscreen} onStart={startRecording} onCancelCountdown={() => { clearInterval(countTimer.current); setCountdown(null); }} onEdit={() => currentFact && openEditor(currentFact)} onAdd={() => openEditor(null)} onClear={clearDrawing} onSettings={patchSettings} />
-        <aside className="studio-rundown space-y-4">
-          {activeAsset && <MediaFramingControls asset={activeAsset} presentation={framing} onChange={patchFraming} dragging={reframe} onDragToggle={() => setReframe(!reframe)} visible={settings.layout !== 'camera'} />}
-          <FactLineup activeId={currentFact?.id} onSelect={selectFact} onEdit={openEditor} onAdd={() => openEditor(null)} locked={locked} />
-          {currentFact && <section className="studio-panel"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Presenter notes</h2><button disabled={locked} onClick={() => openEditor(currentFact)} aria-label="Edit presenter notes" className="studio-icon-button !h-6 !w-6"><Pencil className="h-3.5 w-3.5" /></button></div><p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{currentFact.notes || 'Add private talking points in the fact editor. Your on-screen explanation stays separate.'}</p>{currentFact.source && <p className="mt-3 break-words border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground"><span className="font-medium text-foreground">Source: </span>{currentFact.source}</p>}<p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground"><Check className="h-3.5 w-3.5 text-emerald-400" />Only for you. Never recorded.</p></section>}
-          <RecordingLibrary recordings={recorder.recordings} />
-          <LibraryTools locked={locked} />
-        </aside>
+        <StudioPreview cameraActive={camera.isActive} cameraStarting={camera.isStarting} onCameraToggle={() => { if (camera.isActive) camera.stopCamera(); else void camera.startCamera(); }} muted={muted} onMute={() => { setMuted(!muted); recorder.setMuted(!muted); }} fact={currentFact} index={currentIndex} total={facts.length} settings={settings} stream={camera.stream} processedCamera={background.frameRef} stageRef={stageRef} recorder={recorder} countdown={countdown} mediaIndex={activeMediaIndex} playback={playback} framing={framing} reframe={reframe} onReframe={setReframe} onFraming={patchFraming} onGoTo={goTo} onMedia={index => { setMediaIndex(index); clearDrawing(); }} onFullscreen={fullscreen} onStart={startRecording} onCancelCountdown={() => { clearInterval(countTimer.current); setCountdown(null); }} onEdit={() => currentFact && openEditor(currentFact)} onAdd={() => openEditor(null)} onClear={clearDrawing} onSettings={patchSettings} />
+        <StudioLibrary fact={currentFact} asset={activeAsset} framing={framing} onFraming={patchFraming} reframe={reframe} onReframe={() => setReframe(!reframe)} visualVisible={settings.layout !== 'camera'} locked={locked} recordings={recorder.recordings} onDeleteRecording={recorder.deleteRecording} deletingRecording={recorder.deletingRecording} onSelect={selectFact} onEdit={openEditor} onAdd={() => openEditor(null)} onClose={() => setOpenPanel(null)} />
       </div>
-      <p className="mt-8 text-center text-xs text-muted-foreground">Made for your next great fact. Saved on this browser.</p>
     </main>
     {editor && <FactEditor key={editor.fact?.id || 'new'} fact={editor.fact} onClose={() => setEditor(null)} onSaved={selectFact} />}
   </div>;

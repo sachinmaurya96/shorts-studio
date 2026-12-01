@@ -39,6 +39,21 @@ export async function storeMedia(file: Blob): Promise<string> {
 }
 
 const mediaUrls = new Map<string, Promise<string>>();
+export async function deleteMedia(url: string): Promise<void> {
+  if (!url.startsWith('media:')) return;
+  const db = await openMediaStore();
+  await new Promise<void>((resolve, reject) => {
+    const tx = db.transaction('files', 'readwrite');
+    tx.objectStore('files').delete(url.slice(6));
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+    tx.onabort = () => reject(tx.error);
+  });
+  const cached = mediaUrls.get(url);
+  mediaUrls.delete(url);
+  if (cached) void cached.then(objectUrl => URL.revokeObjectURL(objectUrl)).catch(() => {});
+}
+
 export function resolveMedia(url: string): Promise<string> {
   if (!url.startsWith('media:')) return Promise.resolve(url);
   const cached = mediaUrls.get(url);

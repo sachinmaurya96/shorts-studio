@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Studio viewport verification</title>
+<style>body { font: 14px system-ui; background: #101725; color: #e2e8f0; margin: 16px; } button { padding: 10px 16px; } iframe { border: 1px solid #64748b; transform-origin: top left; } #result { white-space: pre-wrap; } .frame { height: 700px; overflow: auto; }</style>
+<h1>Studio viewport verification</h1>
+<p>Run on a disposable browser origin with a fact containing an image and a video. Uses the actual studio inside phone, tablet, and desktop viewports.</p>
+<button id="run">Verify layouts</button>
+<p id="result" role="status">Ready.</p>
+<div class="frame"><iframe id="studio" title="Test studio" src="/shorts" width="390" height="844"></iframe></div>
+<script type="module">
+  const frame = document.querySelector('#studio');
+  const result = document.querySelector('#result');
+  const settle = () => new Promise(resolve => setTimeout(resolve, 150));
+  const assert = (condition, message) => { if (!condition) throw new Error(message); };
+  const formats = [[1080, 1920], [1080, 1350], [1080, 1080], [1920, 1080], [1200, 628]];
+  document.querySelector('#run').onclick = async () => {
+    const run = document.querySelector('#run');
+    run.disabled = true;
+    const doc = frame.contentDocument;
+    const initial = localStorage.getItem('couture-shorts:v1');
+    const passed = [];
+    try {
+      assert(doc.querySelector('[data-recording-stage]'), 'Import a disposable fact before running.');
+      const select = (label, index) => {
+        const element = doc.querySelector(`select[aria-label="${label}"]`);
+        assert(element, `Missing ${label}`);
+        element.selectedIndex = index;
+        element.dispatchEvent(new Event('change', { bubbles: true }));
+      };
+      for (const [width, height] of [[390, 844], [1024, 768], [1440, 900]]) {
+        frame.width = width; frame.height = height;
+        await settle();
+        // Video adds the full transport controls and is the most constrained state.
+        select('Current visual', 1);
+        await settle();
+        for (let i = 0; i < formats.length; i++) {
+          select('Post format', i);
+          await settle();
+          const [outputWidth, outputHeight] = formats[i];
+          const canvas = doc.querySelector('[data-recording-stage]');
+          assert(canvas.width === outputWidth && canvas.height === outputHeight, 'Incorrect export dimensions');
+          const stage = doc.querySelector('.shorts-stage').getBoundingClientRect();
+          assert(stage.height > 40 && Math.abs(stage.width / stage.height - outputWidth / outputHeight) < .02, 'Stage ratio or usable preview height is wrong');
+          for (const label of ['Post format', 'Camera layout', 'Current visual', 'Clip timeline']) {
+            const bounds = doc.querySelector(`[aria-label="${label}"]`).getBoundingClientRect();
+            assert(bounds.top >= 0 && bounds.bottom <= height && bounds.left >= 0 && bounds.right <= width, `${label} is outside ${width}×${height}`);
+          }
+          const record = [...doc.querySelectorAll('button')].find(button => button.textContent.includes('Record Short'));
+          const bounds = record.getBoundingClientRect();
+          assert(bounds.top >= 0 && bounds.bottom <= height && bounds.right <= width, 'Recording controls require scrolling');
+          assert(doc.documentElement.scrollHeight <= height + 1, 'The workspace scrolls vertically');
+          assert(doc.documentElement.scrollWidth <= width + 1, 'The workspace overflows horizontally');
+        }
+        if (width === 390) {
+          for (const name of ['Controls', 'Lineup & takes']) {
+            const button = [...doc.querySelectorAll('button')].find(button => button.textContent === name);
+            button.click(); await settle();
+            assert(button.getAttribute('aria-expanded') === 'true', `${name} did not open`);
+            const panel = doc.getElementById(button.getAttribute('aria-controls'));
+            assert(panel.getBoundingClientRect().width > 0, `${name} is hidden`);
+            panel.querySelector('.panel-close').click(); await settle();
+            assert(button.getAttribute('aria-expanded') === 'false', `${name} did not close`);
+          }
+        }
+        passed.push(`PASS ${width}×${height}: all 5 formats, stage ratio, video controls, no page overflow${width === 390 ? ', both panels' : ''}`);
+        result.textContent = passed.join('\n');
+      }
+      result.textContent += '\nPASS: 15 format/viewport combinations.';
+    } catch (error) { result.textContent = passed.join('\n') + '\nFAIL: ' + error.message; }
+    finally {
+      if (initial !== null) localStorage.setItem('couture-shorts:v1', initial);
+      run.disabled = false;
+    }
+  };
+</script>
+</html>

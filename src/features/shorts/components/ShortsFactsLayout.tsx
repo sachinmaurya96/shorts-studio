@@ -1,7 +1,8 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Fact, StudioSettings, MediaPresentation } from '../types';
 import { useMediaElement } from '../hooks/useMediaElement';
-import { renderShorts, SHORTS_WIDTH, SHORTS_HEIGHT } from '../lib/renderShorts';
+import { renderShorts } from '../lib/renderShorts';
+import { outputFormat } from '../lib/outputFormats';
 
 interface Props {
   fact: Fact; currentIndex: number; totalItems: number; settings: StudioSettings;
@@ -9,6 +10,7 @@ interface Props {
   media: HTMLImageElement | HTMLVideoElement | null; mediaError: boolean; framing: MediaPresentation;
 }
 export function ShortsFactsLayout(props: Props) {
+  const format = outputFormat(props.settings.outputFormat);
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const cameraRef = useRef<HTMLVideoElement>(null);
   const background = useMediaElement(props.settings.contentBackground ? { type: 'image', url: props.settings.contentBackground } : undefined);
@@ -43,7 +45,7 @@ export function ShortsFactsLayout(props: Props) {
   }, []);
   return <div className="relative h-full w-full bg-slate-950">
     <video ref={cameraRef} autoPlay playsInline muted className="hidden" />
-    <canvas ref={canvasRef} data-recording-stage width={SHORTS_WIDTH} height={SHORTS_HEIGHT} className="h-full w-full" role="img" aria-label={`${props.settings.layout} layout. Fact ${props.currentIndex + 1}: ${props.fact.headline}`} />
+    <canvas ref={canvasRef} data-recording-stage width={format.width} height={format.height} className="h-full w-full" role="img" aria-label={`${format.ratio}, ${props.settings.layout} layout. Fact ${props.currentIndex + 1}: ${props.fact.headline}`} />
     <p className="sr-only">{props.fact.description}</p>
     {(props.mediaError || background.error) && <p className="absolute inset-x-4 top-12 rounded-lg bg-red-950/90 p-3 text-sm text-white" role="alert">A visual is unavailable. Upload it again using Edit fact or Appearance.</p>}
   </div>;

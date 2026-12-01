@@ -16,7 +16,7 @@ src/
       FactsProvider.tsx           Fact mutations and versioned local persistence
       facts-context.ts            Context contract and useFacts
     components/
-      StudioHeader.tsx            Brand, save status, workspace theme
+      StudioLibrary.tsx           Tabbed lineup, framing, notes, and saved takes
       FactEditor.tsx              Saved drafts, visuals, notes, source
       FactLineup.tsx              Select, edit, move, duplicate, remove/Undo
       AppearancePanel.tsx         Video themes, colors, typography and backgrounds
@@ -43,7 +43,8 @@ src/
       factLibrary.ts              Storage validation and legacy fact migration
       themes.ts                   Video palettes, font families, default settings
       cameraBackgrounds.ts        Bundled camera scene catalog
-      renderShorts.ts             1080×1920 video composition
+      renderShorts.ts             Aspect-aware video composition
+      outputFormats.ts            Post format labels and export dimensions
       canvas.ts                   Cropping, fitting, and source dimensions
       backup.ts                   Media-inclusive fact import/export
   components/ui/                  Shared shadcn/ui primitives
@@ -92,9 +93,9 @@ Storage is scoped to the browser profile and exact origin (scheme, hostname, and
 
 ## Rendering and recording
 
-`ShortsFactsLayout` keeps one 1080×1920 canvas mounted while settings, facts, layouts, and media change. The renderer reads the latest state on a 30 fps loop. Uploaded videos are muted. Presenter notes, sources, settings, guides, and count-in are DOM-only and never included in the video canvas.
+`ShortsFactsLayout` keeps one canvas mounted while settings, facts, layouts, and media change. Its pixel dimensions follow the selected output format. The renderer reads the latest state on a 30 fps loop. Uploaded videos are muted. Presenter notes, sources, settings, guides, and count-in are DOM-only and never included in the video canvas.
 
-`useStageRecorder` captures a second 1080×1920 canvas at 30 fps, drawing the stage followed by the annotation layer. An optional microphone audio track joins this stream. The browser's supported MediaRecorder MIME type determines WebM/MP4 output. Stop flushes the final chunk, persists the Blob and metadata, then releases microphone/capture tracks. Camera tracks belong to `useCamera` and remain active until disabled or the studio unmounts.
+`useStageRecorder` captures a second canvas matching the stage dimensions at 30 fps, drawing the stage followed by the annotation layer. An optional microphone audio track joins this stream. The browser's supported MediaRecorder MIME type determines WebM/MP4 output. Stop flushes the final chunk, persists the Blob and metadata, then releases microphone/capture tracks. Camera tracks belong to `useCamera` and remain active until disabled or the studio unmounts.
 
 ## Camera background pipeline
 
@@ -141,3 +142,19 @@ The stage is larger by default. Focus preview hides sidebars and increases the o
 Camera → Studio backgrounds offers four AI-generated background plates: Modern Office, Warm Library, Podcast Studio, and Minimal Studio. Full-size WebP images and lightweight thumbnails are bundled in `public/camera-backgrounds`, so image selection does not depend on a third-party image service. The built-in ImageGen prompt set and asset paths are preserved in `public/camera-backgrounds/generation-prompts.json`.
 
 Settings use `cameraBackground: 'preset'` and `cameraBackgroundPreset` (default `modern-office`). Custom `cameraBackgroundImage` remains separate and is preserved when selecting presets. The camera effect hook resolves the selected local scene and composites it through the same person-segmentation pipeline used for uploaded images; recordings therefore include the selected scene. Unknown preset IDs resolve to Modern Office. Existing saved camera modes keep their behavior.
+
+## Screen-fitted workspace and post formats
+
+The workspace fills the viewport with a compact action strip, no brand/navigation header, and no promotional heading or footer. The preview uses the remaining space after its controls, so clip playback, seeking, fact/media selection, microphone, camera, and recording controls stay visible. Scene/Style/Camera settings and Lineup/Frame/Takes library tabs scroll independently. At narrower widths, Controls and Lineup & takes buttons open panels above the recording dock. Escape or the panel close button dismisses them. Focus preview and fullscreen preserve the same stage canvas.
+
+`outputFormat` is an additive setting in `couture-shorts:v1`. Missing/invalid values use `vertical`; other stored settings and browser media are preserved. Formats: 9:16 (1080×1920), 4:5 (1080×1350), 1:1 (1080×1080), 16:9 (1920×1080), and approximately 1.91:1 (1200×628). Format selection clears annotations and is locked throughout count-in, recording, pause, and saving. Layouts and visual framing remain changeable during a take. Text and camera geometry adapt to the selected frame; PiP text leaves room for the camera window.
+
+Uploaded images/videos and background images are drawn without a dark gradient behind fact text. This applies directly in the canvas renderer, so preview and saved video match. The per-visual text visibility switch remains available under Frame.
+
+The dev-only `/tests/browser/workspace-layout.html` harness checks the real studio in embedded 390×844, 1024×768, and 1440×900 viewports. On a disposable origin, import a fact whose second visual is a video, then run Verify layouts. It checks all five canvas sizes and stage proportions, playback/recording control bounds, document overflow, and phone panel opening/closing. It restores saved studio preferences after the run.
+
+Verified for this workspace change: 15 format/viewport combinations, a silent 1920×1080 recording with independent clip pause, recorder pause/resume and live layout changes, saved playback after reload, and a downloaded VP9 WebM confirmed at 1920×1080 with ffprobe. Live microphone capture and real-camera behavior were not exercised for this change.
+
+## Deleting recordings
+
+Each saved take in Takes has a Delete button and a confirmation dialog. Confirming removes its metadata from `couture-recordings:v1` and its Blob from the IndexedDB `files` store. Cached object URLs are revoked after the deletion transaction completes. Other recordings and already downloaded files are preserved. Deletion is disabled during count-in, recording, saving, or another deletion. If metadata persistence fails, the video is not deleted; if IndexedDB deletion fails, the previous metadata list is restored and an error is shown. The dialog stays open for retry on failure.

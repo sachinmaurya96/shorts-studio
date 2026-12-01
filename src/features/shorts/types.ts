@@ -1,4 +1,5 @@
 export type CameraLayout = 'split' | 'camera' | 'pip';
+export type OutputFormat = 'vertical' | 'portrait' | 'square' | 'landscape' | 'wide';
 export type CameraBackground = 'none' | 'blur' | 'color' | 'image' | 'preset';
 export type CameraPresetId = 'modern-office' | 'warm-library' | 'podcast-studio' | 'minimal-studio';
 export type VideoTheme = 'midnight' | 'paper' | 'violet' | 'forest' | 'ember';
@@ -20,6 +21,7 @@ export interface Fact {
 export type FactDraft = Pick<Fact, 'headline' | 'description' | 'notes' | 'source' | 'media'>;
 export interface StudioSettings {
   layout: CameraLayout;
+  outputFormat: OutputFormat;
   previewFocus: boolean;
   mirror: boolean;
   microphone: boolean;

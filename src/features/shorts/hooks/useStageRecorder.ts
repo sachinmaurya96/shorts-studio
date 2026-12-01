@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type RefObject } from 'react';
 import { toast } from 'sonner';
 import { useLocalState } from '@/hooks/useLocalState';
-import { readLocal, storeMedia } from '@/lib/storage';
+import { deleteMedia, readLocal, storeMedia } from '@/lib/storage';
 
 export interface SavedRecording { id: string; url: string; name: string; createdAt: string; seconds: number; size: number }
 export type RecorderStatus = 'idle' | 'starting' | 'recording' | 'paused' | 'saving';
@@ -11,6 +11,8 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const [recordings, setRecordings] = useLocalState<SavedRecording[]>('couture-recordings:v1', []);
+  const [deletingRecording, setDeletingRecording] = useState<string | null>(null);
+  const deletingRef = useRef(false);
   const recorderRef = useRef<MediaRecorder | null>(null);
   const activeRef = useRef(false);
   const secondsRef = useRef(0);
@@ -40,7 +42,7 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
   }, [status]);
 
   const start = useCallback(async (microphone: boolean) => {
-    if (activeRef.current) return;
+    if (activeRef.current || deletingRef.current) return;
     activeRef.current = true; setStatus('starting'); setError(null);
     let captured: MediaStream | null = null;
     try {
@@ -121,9 +123,39 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
     }
   }, [stageRef, setRecordings]);
 
+  const deleteRecording = useCallback(async (id: string) => {
+    if (activeRef.current || deletingRef.current) return false;
+    const saved = readLocal<SavedRecording[]>('couture-recordings:v1', []);
+    const recording = saved.find(item => item.id === id);
+    if (!recording) return false;
+    const remaining = saved.filter(item => item.id !== id);
+    deletingRef.current = true;
+    setDeletingRecording(id);
+    let removedMetadata = false;
+    try {
+      // Persist the smaller list first; a failed metadata write must never erase the video.
+      localStorage.setItem('couture-recordings:v1', JSON.stringify(remaining));
+      removedMetadata = true;
+      if (!remaining.some(item => item.url === recording.url)) await deleteMedia(recording.url);
+      setRecordings(remaining);
+      toast.success('Recording deleted.');
+      return true;
+    } catch {
+      if (removedMetadata) {
+        try { localStorage.setItem('couture-recordings:v1', JSON.stringify(saved)); }
+        catch { toast.error('Could not restore the recording list. Reload to check your saved takes.'); }
+      }
+      toast.error('Could not delete this recording. Please try again.');
+      return false;
+    } finally {
+      deletingRef.current = false;
+      if (mounted.current) setDeletingRecording(null);
+    }
+  }, [setRecordings]);
+
   const pause = useCallback(() => { if (recorderRef.current?.state === 'recording') { recorderRef.current.pause(); setStatus('paused'); } }, []);
   const resume = useCallback(() => { if (recorderRef.current?.state === 'paused') { recorderRef.current.resume(); setStatus('recording'); } }, []);
   const stop = useCallback(() => { if (recorderRef.current && recorderRef.current.state !== 'inactive') { setStatus('saving'); recorderRef.current.stop(); } }, []);
   const setMuted = useCallback((muted: boolean) => { micRef.current?.getAudioTracks().forEach(track => { track.enabled = !muted; }); }, []);
-  return { status, seconds, error, recordings, start, pause, resume, stop, setMuted };
+  return { status, seconds, error, recordings, deletingRecording, deleteRecording, start, pause, resume, stop, setMuted };
 }
