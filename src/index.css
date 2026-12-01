@@ -1,0 +1,35 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&family=Space+Grotesk:wght@500;600;700&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 222 30% 6%; --foreground: 220 20% 96%;
+    --card: 221 25% 10%; --card-foreground: 220 20% 96%;
+    --popover: 221 25% 11%; --popover-foreground: 220 20% 96%;
+    --primary: 218 95% 65%; --primary-foreground: 222 40% 8%;
+    --secondary: 217 91% 60%; --secondary-foreground: 0 0% 100%;
+    --muted: 220 22% 16%; --muted-foreground: 218 14% 65%;
+    --accent: 217 25% 20%; --accent-foreground: 220 20% 96%;
+    --destructive: 0 72% 51%; --destructive-foreground: 0 0% 100%;
+    --border: 221 20% 20%; --input: 220 22% 16%; --ring: 218 95% 65%;
+    --radius: .75rem;
+  }
+  [data-ui-theme='light'] {
+    --background: 218 35% 96%; --foreground: 222 38% 15%;
+    --card: 0 0% 100%; --card-foreground: 222 38% 15%;
+    --popover: 0 0% 100%; --popover-foreground: 222 38% 15%;
+    --muted: 218 30% 93%; --muted-foreground: 218 18% 42%;
+    --accent: 217 50% 93%; --accent-foreground: 222 38% 15%;
+    --border: 218 23% 85%; --input: 218 25% 92%;
+  }
+  * { @apply border-border; }
+  body { @apply m-0 bg-background font-sans text-foreground antialiased; font-family: 'Inter', system-ui, sans-serif; }
+  h1, h2, h3, .font-display { font-family: 'Space Grotesk', 'Inter', system-ui, sans-serif; }
+  button, a, input, textarea, select { -webkit-tap-highlight-color: transparent; }
+  button:focus-visible, a:focus-visible, input:focus-visible, summary:focus-visible, select:focus-visible { outline: 2px solid #7aa7ff; outline-offset: 3px; }
+  button:disabled { cursor: not-allowed; }
+  [data-ui-theme='light'] .text-blue-300 { color: #1d4ed8; }
+  [data-ui-theme='light'] .text-emerald-400 { color: #047857; }
+}

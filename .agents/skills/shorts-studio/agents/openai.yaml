@@ -1,0 +1,4 @@
+interface:
+  display_name: "Couture Shorts Studio"
+  short_description: "Build and verify Couture's complete Shorts flow"
+  default_prompt: "Use $shorts-studio to improve Couture's single-page video workflow and verify that saved facts and recordings still work."

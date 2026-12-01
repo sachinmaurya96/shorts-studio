@@ -1,0 +1,64 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
+import { useStageRecorder } from '@/features/shorts/hooks/useStageRecorder';
+import { storeMedia } from '@/lib/storage';
+vi.mock('@/lib/storage', async importOriginal => ({ ...await importOriginal<typeof import('@/lib/storage')>(), storeMedia: vi.fn(async () => 'media:saved-take') }));
+
+class FakeRecorder {
+  static isTypeSupported = () => true;
+  state = 'inactive'; mimeType = 'video/webm';
+  ondataavailable?: (event: { data: Blob }) => void;
+  onstop?: () => void;
+  start() { this.state = 'recording'; }
+  pause() { this.state = 'paused'; }
+  resume() { this.state = 'recording'; }
+  stop() { this.state = 'inactive'; this.ondataavailable?.({ data: new Blob(['video'], { type: this.mimeType }) }); this.onstop?.(); }
+}
+const stopTrack = vi.fn();
+const microphone = { getTracks: () => [{ stop: stopTrack }], getAudioTracks: () => [{ enabled: true, stop: stopTrack }] };
+const stage = document.createElement('div');
+const source = document.createElement('canvas');
+source.dataset.recordingStage = ''; source.width = 1080; source.height = 1920;
+stage.append(source);
+
+beforeEach(() => {
+  localStorage.clear(); vi.clearAllMocks();
+  vi.stubGlobal('MediaRecorder', FakeRecorder);
+  vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+  vi.stubGlobal('cancelAnimationFrame', vi.fn());
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue({ drawImage: vi.fn() } as unknown as CanvasRenderingContext2D);
+  Object.defineProperty(HTMLCanvasElement.prototype, 'captureStream', { configurable: true, value: () => ({ getTracks: () => [{ stop: stopTrack }], addTrack: vi.fn() }) });
+  Object.defineProperty(navigator, 'mediaDevices', { configurable: true, value: { getUserMedia: vi.fn(async () => microphone) } });
+});
+afterEach(() => { vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+
+describe('Shorts recording lifecycle', () => {
+  it('records, pauses, resumes, saves a durable take and releases its tracks', async () => {
+    const { result } = renderHook(() => useStageRecorder({ current: stage }));
+    await act(async () => result.current.start(true));
+    expect(result.current.status).toBe('recording');
+    act(() => result.current.pause()); expect(result.current.status).toBe('paused');
+    act(() => result.current.resume()); expect(result.current.status).toBe('recording');
+    await act(async () => result.current.stop());
+    await waitFor(() => expect(result.current.status).toBe('idle'));
+    expect(storeMedia).toHaveBeenCalledWith(expect.any(Blob));
+    expect(result.current.recordings[0].url).toBe('media:saved-take');
+    expect(JSON.parse(localStorage.getItem('couture-recordings:v1')!)).toHaveLength(1);
+    expect(stopTrack).toHaveBeenCalled();
+  });
+  it('allows a silent recording without requesting microphone access', async () => {
+    const { result } = renderHook(() => useStageRecorder({ current: stage }));
+    await act(async () => result.current.start(false));
+    expect(navigator.mediaDevices.getUserMedia).not.toHaveBeenCalled();
+    expect(result.current.status).toBe('recording');
+    await act(async () => result.current.stop());
+  });
+  it('returns to idle with a helpful message when microphone access is denied', async () => {
+    vi.mocked(navigator.mediaDevices.getUserMedia).mockRejectedValue(new DOMException('Denied', 'NotAllowedError'));
+    const { result } = renderHook(() => useStageRecorder({ current: stage }));
+    await act(async () => result.current.start(true));
+    expect(result.current.status).toBe('idle');
+    expect(result.current.error).toContain('Microphone permission was denied');
+    expect(result.current.recordings).toHaveLength(0);
+  });
+});

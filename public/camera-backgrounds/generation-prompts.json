@@ -1,0 +1,34 @@
+[
+  {
+    "id": "modern-office",
+    "prompt": "Use case: photorealistic-natural. Asset type: professional webcam virtual background for a Shorts presenter. Create ONE finished landscape 16:9 interior photograph, 1920x1080 composition or similar wide high resolution. Camera at seated person's eye level, looking into the back of the room. This is a BACKGROUND PLATE, not a portrait: no people, no body parts, no desk or microphone in the immediate foreground, no text, no signs, no logos, no watermark. Keep the center 45% visually calm for a presenter composited in front, with elegant furnishing and detail toward the sides; ensure it also crops beautifully to a central 9:16 vertical frame. Realistic architectural perspective, premium material textures, soft flattering depth of field, natural balanced exposure, refined and believable rather than flashy. Scene: a premium modern office lounge with pale oak vertical wall slats, a soft slate-blue feature wall, subtle bookshelf at the far left, tasteful green plant at the far right, recessed warm ceiling light and diffuse daylight. Calm neutral center wall. Sophisticated clean corporate aesthetic.",
+    "asset": "/camera-backgrounds/modern-office.webp",
+    "thumbnail": "/camera-backgrounds/modern-office-thumb.webp",
+    "generator": "Built-in image_gen",
+    "created": "2026-12-01"
+  },
+  {
+    "id": "warm-library",
+    "prompt": "Use case: photorealistic-natural. Asset type: professional webcam virtual background for a Shorts presenter. Create ONE finished landscape 16:9 interior photograph, 1920x1080 composition or similar wide high resolution. Camera at seated person's eye level, looking into the back of the room. This is a BACKGROUND PLATE, not a portrait: no people, no body parts, no desk or microphone in the immediate foreground, no text, no signs, no logos, no watermark. Keep the center 45% visually calm for a presenter composited in front, with elegant furnishing and detail toward the sides; ensure it also crops beautifully to a central 9:16 vertical frame. Realistic architectural perspective, premium material textures, soft flattering depth of field, natural balanced exposure, refined and believable rather than flashy. Scene: a warm contemporary study and library, walnut bookshelves at both outer edges with unbranded books and understated ceramic objects, a softly lit deep warm neutral center wall with a restrained brass wall light. Rich brown and warm cream palette, subtle ambient illumination, thoughtful educational creator aesthetic. No reading desk in foreground.",
+    "asset": "/camera-backgrounds/warm-library.webp",
+    "thumbnail": "/camera-backgrounds/warm-library-thumb.webp",
+    "generator": "Built-in image_gen",
+    "created": "2026-12-01"
+  },
+  {
+    "id": "podcast-studio",
+    "prompt": "Use case: photorealistic-natural. Asset type: professional webcam virtual background for a Shorts presenter. Create ONE finished landscape 16:9 interior photograph, 1920x1080 composition or similar wide high resolution. Camera at seated person's eye level, looking into the back of the room. This is a BACKGROUND PLATE, not a portrait: no people, no body parts, no desk or microphone in the immediate foreground, no text, no signs, no logos, no watermark. Keep the center 45% visually calm for a presenter composited in front, with elegant furnishing and detail toward the sides; ensure it also crops beautifully to a central 9:16 vertical frame. Realistic architectural perspective, premium material textures, soft flattering depth of field, natural balanced exposure, refined and believable rather than flashy. Scene: an elegant dark podcast production studio, charcoal acoustic panels and walnut slats, very subtle blue edge lighting on the left and amber practical light far right, tasteful shallow shelves with a few decor objects at the sides. Center charcoal wall understated and uncluttered. High-end, cinematic yet realistic light. No microphones, no boom arms, no chair, no foreground desk.",
+    "asset": "/camera-backgrounds/podcast-studio.webp",
+    "thumbnail": "/camera-backgrounds/podcast-studio-thumb.webp",
+    "generator": "Built-in image_gen",
+    "created": "2026-12-01"
+  },
+  {
+    "id": "minimal-studio",
+    "prompt": "Use case: photorealistic-natural. Asset type: professional webcam virtual background for a Shorts presenter. Create ONE finished landscape 16:9 interior photograph, 1920x1080 composition or similar wide high resolution. Camera at seated person's eye level, looking into the back of the room. This is a BACKGROUND PLATE, not a portrait: no people, no body parts, no desk or microphone in the immediate foreground, no text, no signs, no logos, no watermark. Keep the center 45% visually calm for a presenter composited in front, with elegant furnishing and detail toward the sides; ensure it also crops beautifully to a central 9:16 vertical frame. Realistic architectural perspective, premium material textures, soft flattering depth of field, natural balanced exposure, refined and believable rather than flashy. Scene: a bright minimal architectural creator studio with light warm-gray plaster, a shallow curved wall alcove, soft window light from the left, a pale oak floating shelf with tiny ceramic vase toward the far right and a green plant toward far left. Center softly textured empty wall. Airy premium Scandinavian contemporary aesthetic, understated clean daylight. No foreground furniture.",
+    "asset": "/camera-backgrounds/minimal-studio.webp",
+    "thumbnail": "/camera-backgrounds/minimal-studio-thumb.webp",
+    "generator": "Built-in image_gen",
+    "created": "2026-12-01"
+  }
+]
