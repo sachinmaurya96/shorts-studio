@@ -1,7 +1,7 @@
 import { useEffect, useRef, type RefObject } from 'react';
 import type { Fact, StudioSettings, MediaPresentation } from '../types';
 import { useMediaElement } from '../hooks/useMediaElement';
-import { renderShorts } from '../lib/renderShorts';
+import { createFactTransition } from '../lib/factTransition';
 import { outputFormat } from '../lib/outputFormats';
 
 interface Props {
@@ -28,20 +28,21 @@ export function ShortsFactsLayout(props: Props) {
   useEffect(() => {
     const ctx = canvasRef.current?.getContext('2d');
     if (!ctx) return;
+    const transition = createFactTransition(ctx);
     let frame = 0, last = 0;
     const draw = (time: number) => {
       if (time - last >= 1000 / 30) {
         const current = latest.current;
-        renderShorts(ctx, { fact: current.fact, settings: current.settings,
+        transition.draw({ fact: current.fact, settings: current.settings,
           camera: current.processedCamera.current || cameraRef.current,
           media: current.media, framing: current.framing, background: latestMedia.current.background.element as HTMLImageElement | null,
-          index: current.currentIndex, total: current.totalItems });
+          index: current.currentIndex, total: current.totalItems }, time, current.mediaError);
         last = time;
       }
       frame = requestAnimationFrame(draw);
     };
     frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    return () => { cancelAnimationFrame(frame); transition.dispose(); };
   }, []);
   return <div className="relative h-full w-full bg-slate-950">
     <video ref={cameraRef} autoPlay playsInline muted className="hidden" />

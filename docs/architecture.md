@@ -45,6 +45,7 @@ src/
       cameraBackgrounds.ts        Bundled camera scene catalog
       renderShorts.ts             Aspect-aware video composition
       outputFormats.ts            Post format labels and export dimensions
+      factTransition.ts           300 ms canvas crossfade between facts
       canvas.ts                   Cropping, fitting, and source dimensions
       backup.ts                   Media-inclusive fact import/export
   components/ui/                  Shared shadcn/ui primitives
@@ -158,3 +159,11 @@ Verified for this workspace change: 15 format/viewport combinations, a silent 19
 ## Deleting recordings
 
 Each saved take in Takes has a Delete button and a confirmation dialog. Confirming removes its metadata from `couture-recordings:v1` and its Blob from the IndexedDB `files` store. Cached object URLs are revoked after the deletion transaction completes. Other recordings and already downloaded files are preserved. Deletion is disabled during count-in, recording, saving, or another deletion. If metadata persistence fails, the video is not deleted; if IndexedDB deletion fails, the previous metadata list is restored and an error is shown. The dialog stays open for retry on failure.
+
+## Fact transitions
+
+Fact-ID changes crossfade the outgoing rendered frame into the incoming fact over 300 ms total, with smooth ease-in/ease-out opacity. `ShortsFactsLayout` owns the transition compositor in its existing 30 fps draw loop. The effect is drawn into the same recording-stage canvas, so preview and exported video match without recreating the recorder. Initial load, text edits, reordering the active fact, layout changes, and switching visuals within one fact do not start a new fade. Rapid navigation snapshots the currently displayed blend. A dimension change cancels the fade.
+
+When an incoming fact has an unloaded visual, its outgoing frame stays visible until the new image/video is ready, an error is known, or one second passes; the 300 ms fade starts then. The fallback prevents a failed source from trapping the preview on the previous fact. Snapshot canvases are reused and released on unmount.
+
+The dev-only `/tests/browser/fact-transitions.html` harness verifies actual canvas pixels at the start, midpoint, and end of the fade across all five formats in split/PiP layouts, plus rapid navigation. On a disposable origin, Verify fades and recording also makes a silent take through the real component/recorder, switches facts/layouts, pauses/resumes, saves to IndexedDB, and exposes saved playback for reload checks.
