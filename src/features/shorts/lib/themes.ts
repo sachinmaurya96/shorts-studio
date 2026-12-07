@@ -12,7 +12,7 @@ export const defaultSettings: StudioSettings = {
   textScale: 1, theme: 'midnight', uiTheme: 'dark', accent: '#81aaff', backgroundColor: '#0b1221',
   contentBackground: '', font: 'modern', textAlign: 'left', brand: 'THE FACT FILE',
   showBrand: true, showCounter: true, showDescription: true, mediaFit: 'cover', splitRatio: .5,
-  pipSize: 1, cameraZoom: 1, cameraBrightness: 1, cameraBackground: 'none',
+  pipSize: 1, postStyle: 'full', recordingFormat: 'mp4', recordingQuality: 'high', cameraZoom: 1, cameraBrightness: 1, cameraBackground: 'none',
   cameraBackgroundColor: '#172b4d', cameraBackgroundImage: '', cameraBackgroundPreset: 'modern-office', blurStrength: 16,
 };
 export const fontFamilies = {

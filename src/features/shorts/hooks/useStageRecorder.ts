@@ -2,6 +2,8 @@ import { useCallback, useEffect, useRef, useState, type RefObject } from 'react'
 import { toast } from 'sonner';
 import { useLocalState } from '@/hooks/useLocalState';
 import { deleteMedia, readLocal, storeMedia } from '@/lib/storage';
+import { audioMix } from '../lib/clipAudio';
+import { pickRecordingType, recordingQualities, type RecordingOutput } from '../lib/recordingFormats';
 
 export interface SavedRecording { id: string; url: string; name: string; createdAt: string; seconds: number; size: number }
 export type RecorderStatus = 'idle' | 'starting' | 'recording' | 'paused' | 'saving';
@@ -41,10 +43,12 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [status]);
 
-  const start = useCallback(async (microphone: boolean) => {
+  const start = useCallback(async (microphone: boolean, encoding: RecordingOutput = { format: 'mp4', quality: 'high' }) => {
     if (activeRef.current || deletingRef.current) return;
     activeRef.current = true; setStatus('starting'); setError(null);
     let captured: MediaStream | null = null;
+    // Resumed here, while the Record click still counts as a gesture.
+    const mix = audioMix();
     try {
       const source = stageRef.current?.querySelector<HTMLCanvasElement>('[data-recording-stage]');
       if (!source || !source.captureStream || typeof MediaRecorder === 'undefined')
@@ -72,16 +76,22 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
       ctx.drawImage(source, 0, 0);
       frame = requestAnimationFrame(draw);
       captured = output.captureStream(30);
-      micRef.current?.getAudioTracks().forEach(track => captured!.addTrack(track));
+      let voice: MediaStreamAudioSourceNode | null = null;
+      if (mix) {
+        // MediaRecorder keeps only the first audio track, so the microphone and clip sound share one.
+        if (micRef.current) { voice = mix.context.createMediaStreamSource(micRef.current); voice.connect(mix.recording); }
+        captured.addTrack(mix.recording.stream.getAudioTracks()[0].clone());
+      } else micRef.current?.getAudioTracks().forEach(track => captured!.addTrack(track));
       cleanupRef.current = () => {
+        voice?.disconnect();
         cancelAnimationFrame(frame);
         captured?.getTracks().forEach(track => track.stop());
         micRef.current?.getTracks().forEach(track => track.stop());
         micRef.current = null;
       };
-      const mimeType = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm', 'video/mp4']
-        .find(type => MediaRecorder.isTypeSupported(type));
-      const recorder = new MediaRecorder(captured, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: 6_000_000 });
+      const mimeType = pickRecordingType(encoding.format);
+      if (mimeType && !mimeType.startsWith(`video/${encoding.format}`)) toast.info(`This browser can't record ${encoding.format.toUpperCase()}, so this take is ${encoding.format === 'mp4' ? 'WebM' : 'MP4'}.`);
+      const recorder = new MediaRecorder(captured, { ...(mimeType ? { mimeType } : {}), videoBitsPerSecond: recordingQualities[encoding.quality].video, audioBitsPerSecond: 192_000 });
       const chunks: Blob[] = [];
       recorder.ondataavailable = event => { if (event.data.size) chunks.push(event.data); };
       recorder.onerror = () => { setError('Recording was interrupted. Any captured video will be saved.'); if (recorder.state !== 'inactive') recorder.stop(); };

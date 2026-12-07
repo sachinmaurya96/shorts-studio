@@ -14,13 +14,14 @@ Open the URL printed by Vite. Every app URL leads to `/shorts`; the older news a
 ## Make a Short
 
 1. Select **Add a fact**. Write a hook, add an explanation, and upload optional visuals. Put private talking points and references under **Presenter notes & source**.
+   To react to an X (Twitter) or Bluesky post, select **Import post** and paste the post link. The creator's name and @handle (shown beside the X or Bluesky logo), a starting title, the link, and the post's video are filled in, and the studio switches to the **Social post** layout. Bluesky videos download directly from Bluesky. X refuses video downloads requested by websites, so a small helper in `npm run dev` (and `npm run preview`) downloads the video on your computer. A static hosted build has no helper. There, or if X refuses anyway, save the video from X and drop it into **Visuals**. X's terms may not allow these downloads; only reuse videos you have permission to use.
 2. Arrange your facts directly in the lineup. Edit, duplicate, move, or remove a fact with Undo.
-3. Use **Scene** for split screen, full camera, or picture in picture. Adjust split proportion or camera window size.
+3. Use **Scene** for split screen, full camera, picture in picture, or Social post. Social post shows the creator's small profile and a small title on top with your camera bottom right, and no series name or fact numbering. Its **Full screen** clip fills the screen (the default); **Framed** puts the clip in a box whose width and height you set under **Frame**. Adjust split proportion or camera window size.
 4. Use **Style** for five video themes, custom colors and backgrounds, fonts, alignment, text size, and series branding.
 5. Use **Camera** to enable your webcam, adjust zoom/lighting/mirroring, choose a background effect, and include microphone audio if wanted.
-6. Use **Frame your visual** to Fit/Fill, zoom, move, rotate, or flip each visual. Turn on drag-to-position to compose directly in the preview. A clip has its own Play/Pause, timeline, speed, loop, restart, and fine seeking controls. Pausing a clip keeps recording your explanation.
+6. Use **Frame your visual** to Fit/Fill, zoom, move, rotate, or flip each visual. Turn on drag-to-position to compose directly in the preview. A clip has its own Play/Pause, timeline, speed, loop, restart, fine seeking, and sound controls. Pausing a clip keeps recording your explanation.
 7. Select **Record Short**. Switch layouts and facts, change visuals, draw annotations, and pause/resume during the same take.
-8. **Stop & save**, then preview or download from **Your recordings**. Video records at 1080×1920 and 30 fps; output is WebM or MP4 according to browser support. Uploaded clips play silently.
+8. **Stop & save**, then preview or download from **Your recordings**. Video records at 1080×1920 and 30 fps. Choose **MP4** (default, H.264) or **WebM** and Standard/High/Maximum quality (8/16/25 Mbps) under **Scene → Recording**; if the browser can't record the chosen type, it uses the other and tells you. The clip's sound plays after your first click on the page and is recorded with your microphone; set or mute it per clip under the preview. Use headphones so the microphone doesn't pick up the clip a second time.
 
 The larger preview includes a **Focus on preview** button to hide the sidebars.
 
@@ -42,7 +43,7 @@ Facts, drafts, settings, and recording metadata use versioned localStorage. Uplo
 
 | Key | Action |
 | --- | --- |
-| `1`, `2`, `3` | Split / full camera / picture in picture |
+| `1`, `2`, `3`, `4` | Split / full camera / picture in picture / Social post |
 | `R` | Record / stop and save |
 | `Space` | Pause / resume recording |
 | `V` | Play / pause the active fact video |

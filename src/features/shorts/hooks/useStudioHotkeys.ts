@@ -10,7 +10,7 @@ export function useStudioHotkeys(options: Options) {
     const handler = (event: KeyboardEvent) => {
       const target = event.target as HTMLElement;
       if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || target.closest('input, textarea, select, [contenteditable="true"], [role="switch"], [role="dialog"]')) return;
-      if (['1', '2', '3'].includes(event.key)) { options.onLayout(({ '1': 'split', '2': 'camera', '3': 'pip' } as const)[event.key as '1' | '2' | '3']); return; }
+      if (['1', '2', '3', '4'].includes(event.key)) { options.onLayout(({ '1': 'split', '2': 'camera', '3': 'pip', '4': 'post' } as const)[event.key as '1' | '2' | '3' | '4']); return; }
       switch (event.key.toLowerCase()) {
         case 'arrowright': event.preventDefault(); options.onNext(); break;
         case 'arrowleft': event.preventDefault(); options.onPrevious(); break;

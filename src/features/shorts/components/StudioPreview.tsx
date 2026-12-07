@@ -7,6 +7,8 @@ import { DrawingCanvas, type DrawingTool, type PenColor } from './DrawingCanvas'
 import { DrawingToolbar } from './DrawingToolbar';
 import { RecordingControls } from './RecordingControls';
 import { outputFormat, outputFormats } from '../lib/outputFormats';
+import { mediaRegion } from '../lib/layoutGeometry';
+import { sourceSize } from '../lib/canvas';
 import type { MediaPlayback } from '../hooks/useMediaPlayback';
 import { VideoPlaybackControls } from './VideoPlaybackControls';
 import { MediaReframeOverlay } from './MediaReframeOverlay';
@@ -36,7 +38,7 @@ export function StudioPreview(props: Props) {
     <div className="preview-status"><span className="flex items-center gap-2 text-[10px] font-medium text-muted-foreground"><span className={cn('h-2 w-2 rounded-full', recording ? 'animate-pulse bg-red-400' : 'bg-emerald-400')} />{recorder.status === 'recording' ? 'RECORDING' : recorder.status === 'paused' ? 'PAUSED' : 'PREVIEW'} · {format.width} × {format.height}</span><button aria-label={settings.previewFocus ? "Show studio sidebars" : "Focus on preview"} title={settings.previewFocus ? "Show sidebars" : "Expand preview workspace"} aria-pressed={settings.previewFocus} onClick={() => props.onSettings({ previewFocus: !settings.previewFocus })} className="studio-icon-button !h-7 !w-7">{settings.previewFocus ? <PanelLeftOpen className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}</button></div>
     <div className="preview-tools">
       <select aria-label="Post format" title={locked ? 'Stop recording to change format' : 'Post format'} disabled={locked} value={settings.outputFormat} onChange={event => { props.onClear(); props.onSettings({ outputFormat: event.target.value as StudioSettings['outputFormat'] }); }} className="studio-select format-select">{Object.entries(outputFormats).map(([id, item]) => <option key={id} value={id}>{item.ratio} · {item.label}</option>)}</select>
-      <select aria-label="Camera layout" value={settings.layout} onChange={event => props.onSettings({ layout: event.target.value as StudioSettings['layout'] })} className="studio-select layout-select"><option value="split">Split screen</option><option value="camera">Full camera</option><option value="pip">Picture in picture</option></select>
+      <select aria-label="Camera layout" value={settings.layout} onChange={event => props.onSettings({ layout: event.target.value as StudioSettings['layout'] })} className="studio-select layout-select"><option value="split">Split screen</option><option value="camera">Full camera</option><option value="pip">Picture in picture</option><option value="post">Social post</option></select>
       <button aria-label={props.cameraActive ? 'Turn camera off' : 'Turn camera on'} aria-pressed={props.cameraActive} disabled={props.cameraStarting} onClick={props.onCameraToggle} className="studio-icon-button">{props.cameraActive ? <Camera className="h-4 w-4" /> : <CameraOff className="h-4 w-4" />}</button>
       {canMoveVisual && <button aria-pressed={props.reframe} aria-label="Move visual" title="Drag visual to reposition; double-click to center" onClick={() => { setDrawing(false); props.onReframe(!props.reframe); }} className={cn('studio-icon-button', props.reframe && '!text-blue-300 bg-blue-400/10')}><Move className="h-4 w-4" /></button>}
     </div>
@@ -46,7 +48,7 @@ export function StudioPreview(props: Props) {
         : <div className="flex h-full flex-col items-center justify-center gap-4 p-8 text-center"><Video className="h-12 w-12 text-blue-300" /><h2 className="text-xl font-semibold text-white">Your next great Short starts with one fact.</h2><p className="text-sm leading-relaxed text-slate-400">Add a hook, bring a visual, and make it yours.</p><button onClick={props.onAdd} className="mt-2 flex items-center gap-2 rounded-xl bg-blue-400 px-4 py-3 text-sm font-semibold text-slate-950"><Plus className="h-4 w-4" />Add your first fact</button></div>}
       <DrawingCanvas isActive={drawing && !props.reframe} penColor={penColor} tool={tool} />
       {fact && <DrawingToolbar isDrawing={drawing && !props.reframe} penColor={penColor} activeTool={tool} onToggleDrawing={() => { props.onReframe(false); setDrawing(props.reframe ? true : !drawing); }} onColorChange={setPenColor} onToolChange={setTool} onClear={props.onClear} />}
-      {props.reframe && canMoveVisual && <MediaReframeOverlay key={`${fact?.id}:${props.mediaIndex}:${settings.layout}`} element={props.playback.element} presentation={props.framing} onChange={props.onFraming} splitRatio={settings.layout === 'split' ? settings.splitRatio : 1} />}
+      {props.reframe && canMoveVisual && <MediaReframeOverlay key={`${fact?.id}:${props.mediaIndex}:${settings.layout}`} element={props.playback.element} presentation={props.framing} onChange={props.onFraming} region={mediaRegion(settings, props.playback.element ? sourceSize(props.playback.element) : null, props.framing)} />}
       {guides && <div className="safe-area-guides" aria-hidden><span>Keep key details inside this area</span></div>}
       {countdown !== null && <div className="absolute inset-0 z-40 flex items-center justify-center bg-slate-950/60"><span className="text-8xl font-bold text-white">{countdown}</span><button className="absolute bottom-8 rounded-lg bg-white/10 px-4 py-2 text-sm text-white" onClick={props.onCancelCountdown}>Cancel</button></div>}
 

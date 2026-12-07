@@ -36,7 +36,7 @@ export function CameraPanel({ camera, settings, onChange, locked, recording, mut
       <p className="mt-3 text-xs leading-relaxed text-muted-foreground">Best with even lighting. Effects may soften hair and edges.</p>
     </div>
     <div className="mt-5 border-t border-border"><SettingToggle id="microphone" label={<span className="flex items-center gap-2"><Mic className="h-4 w-4 text-muted-foreground" />Include microphone</span>} value={settings.microphone} disabled={locked} onChange={microphone => onChange({ microphone })} />
-      <p className="text-xs leading-relaxed text-muted-foreground">{settings.microphone ? 'Record your voice. Uploaded clips play silently.' : 'Your Short will be recorded without sound.'}</p>
+      <p className="text-xs leading-relaxed text-muted-foreground">{settings.microphone ? 'Records your voice with the clip sound. Use headphones so the microphone does not pick up the clip a second time.' : 'Your voice is left out. Clip sound is still recorded unless you mute it under the preview.'}</p>
       {recording && settings.microphone && <Button variant="outline" className="mt-3 w-full gap-2" onClick={onMute}>{muted ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}{muted ? 'Unmute microphone' : 'Mute microphone'}</Button>}
     </div>
   </section>;

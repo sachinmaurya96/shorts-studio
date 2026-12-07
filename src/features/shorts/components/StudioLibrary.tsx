@@ -10,7 +10,7 @@ import type { SavedRecording } from '../hooks/useStageRecorder';
 
 interface Props {
   fact?: Fact; asset?: FactMedia; framing: MediaPresentation; reframe: boolean;
-  visualVisible: boolean; locked: boolean; recordings: SavedRecording[];
+  visualVisible: boolean; clipSize: { width: number; height: number } | null; locked: boolean; recordings: SavedRecording[];
   onDeleteRecording: (id: string) => Promise<boolean>; deletingRecording: string | null;
   onFraming: (patch: Partial<MediaPresentation>) => void; onReframe: () => void;
   onSelect: (id: string) => void; onEdit: (fact: Fact | null) => void;
@@ -28,7 +28,7 @@ export function StudioLibrary(props: Props) {
       </button>)}
     </div>
     <div className="studio-library-scroll" role="tabpanel" id={`library-panel-${tab}`} aria-labelledby={`library-tab-${tab}`}>
-      {tab === 'frame' && (props.asset ? <MediaFramingControls asset={props.asset} presentation={props.framing} onChange={props.onFraming} dragging={props.reframe} onDragToggle={props.onReframe} visible={props.visualVisible} /> : <div className="studio-panel text-sm text-muted-foreground">Add an image or video to your fact to adjust its framing.</div>)}
+      {tab === 'frame' && (props.asset ? <MediaFramingControls asset={props.asset} presentation={props.framing} onChange={props.onFraming} dragging={props.reframe} onDragToggle={props.onReframe} visible={props.visualVisible} clipSize={props.clipSize} /> : <div className="studio-panel text-sm text-muted-foreground">Add an image or video to your fact to adjust its framing.</div>)}
       {tab === 'lineup' && <>
         <FactLineup activeId={fact?.id} onSelect={props.onSelect} onEdit={props.onEdit} onAdd={props.onAdd} locked={locked} />
         {fact && <section className="studio-panel"><div className="mb-3 flex items-center justify-between"><h2 className="text-sm font-semibold">Presenter notes</h2><button disabled={locked} onClick={() => props.onEdit(fact)} aria-label="Edit presenter notes" className="studio-icon-button !h-6 !w-6"><Pencil className="h-3.5 w-3.5" /></button></div><p className="max-h-40 overflow-y-auto whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{fact.notes || 'Add private talking points in the fact editor. Your on-screen explanation stays separate.'}</p>{fact.source && <p className="mt-3 break-words border-t border-border pt-3 text-xs leading-relaxed text-muted-foreground"><span className="font-medium text-foreground">Source: </span>{fact.source}</p>}<p className="mt-4 flex items-center gap-1.5 text-xs text-muted-foreground"><Check className="h-3.5 w-3.5 text-emerald-400" />Only for you. Never recorded.</p></section>}

@@ -9,7 +9,7 @@ function setup() {
   const element = new Image();
   Object.defineProperties(element, { naturalWidth: { value: 1600 }, naturalHeight: { value: 900 } });
   const onChange = vi.fn();
-  render(<MediaReframeOverlay element={element} presentation={mediaPresentation({ type: 'image', url: 'test', presentation: { fit: 'cover', zoom: 2 } })} splitRatio={.5} onChange={onChange} />);
+  render(<MediaReframeOverlay element={element} presentation={mediaPresentation({ type: 'image', url: 'test', presentation: { fit: 'cover', zoom: 2 } })} region={{ x: 0, y: 0, width: 1, height: .5 }} onChange={onChange} />);
   const surface = screen.getByRole('group', { name: 'Drag visual to reposition it' });
   surface.getBoundingClientRect = () => ({ width: 200, height: 200, x: 0, y: 0, top: 0, left: 0, right: 200, bottom: 200, toJSON: () => ({}) });
   surface.setPointerCapture = vi.fn();

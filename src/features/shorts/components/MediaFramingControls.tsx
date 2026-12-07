@@ -3,16 +3,27 @@ import { SettingRange, SettingToggle } from './SettingControls';
 import type { FactMedia, MediaPresentation } from '../types';
 import { cn } from '@/lib/utils';
 
-export function MediaFramingControls({ asset, presentation, onChange, dragging, onDragToggle, visible }: {
+/** `clipSize` is the visual's size in the X post layout as fractions of the clip area, or null in other layouts. */
+export function MediaFramingControls({ asset, presentation, onChange, dragging, onDragToggle, visible, clipSize = null }: {
   asset: FactMedia; presentation: MediaPresentation; onChange: (patch: Partial<MediaPresentation>) => void;
-  dragging: boolean; onDragToggle: () => void; visible: boolean;
+  dragging: boolean; onDragToggle: () => void; visible: boolean; clipSize?: { width: number; height: number } | null;
 }) {
   const nudge = (dx: number, dy: number) => onChange({ panX: Math.max(-100, Math.min(100, presentation.panX + dx)), panY: Math.max(-100, Math.min(100, presentation.panY + dy)) });
+  const kind = asset.type === 'video' ? 'Video' : 'Image';
+  const customSize = presentation.boxWidth !== undefined || presentation.boxHeight !== undefined;
+  // The first resize fills the new frame; Fit whole visual stays available and is kept after that.
+  const resize = (patch: Pick<MediaPresentation, 'boxWidth' | 'boxHeight'>) => onChange({ ...patch, ...(customSize ? {} : { fit: 'cover' as const }) });
   return <section className="studio-panel media-framing-panel">
     <div className="mb-1 flex items-center justify-between"><h2 className="text-sm font-semibold">Frame your visual</h2><span className="max-w-[120px] truncate text-xs text-muted-foreground" title={asset.name}>{asset.type === 'video' ? 'Video' : 'Image'}</span></div>
     <p className="mb-4 text-xs leading-relaxed text-muted-foreground">Choose exactly what your audience sees. Saved separately for each visual.</p>
     {!visible && <p className="mb-3 rounded-lg bg-amber-400/10 p-3 text-xs text-amber-400">Switch from Full camera to see and position this visual.</p>}
     <div className="grid grid-cols-2 gap-2"><button onClick={() => onChange({ fit: 'contain', zoom: 1, panX: 0, panY: 0 })} aria-pressed={presentation.fit === 'contain'} className={cn('framing-fit-button', presentation.fit === 'contain' && 'is-selected')}><Focus className="h-4 w-4" />Fit whole visual</button><button onClick={() => onChange({ fit: 'cover', zoom: 1, panX: 0, panY: 0 })} aria-pressed={presentation.fit === 'cover'} className={cn('framing-fit-button', presentation.fit === 'cover' && 'is-selected')}><ZoomIn className="h-4 w-4" />Fill frame</button></div>
+    {clipSize && <div className="mt-3 border-b border-border pb-2">
+      <SettingRange id="media-box-width" label={`${kind} width`} min={.2} max={1} step={.01} value={clipSize.width} display={`${Math.round(clipSize.width * 100)}%`} onChange={boxWidth => resize({ boxWidth })} />
+      <SettingRange id="media-box-height" label={`${kind} height`} min={.2} max={1} step={.01} value={clipSize.height} display={`${Math.round(clipSize.height * 100)}%`} onChange={boxHeight => resize({ boxHeight })} />
+      <div className="flex items-start justify-between gap-3"><p className="text-[11px] leading-relaxed text-muted-foreground">Share of the space under the title. Fill frame crops to this size; drag to choose what shows.</p>
+        {customSize && <button onClick={() => onChange({ boxWidth: undefined, boxHeight: undefined })} className="inline-flex shrink-0 items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3.5 w-3.5" />Match {kind.toLowerCase()} shape</button>}</div>
+    </div>}
     <div className="mt-3 flex items-center gap-2"><button aria-label="Zoom visual out" onClick={() => onChange({ zoom: Math.max(.25, Math.round((presentation.zoom - .1) * 100) / 100) })} className="studio-icon-button"><ZoomOut className="h-4 w-4" /></button><div className="min-w-0 flex-1"><SettingRange id="media-zoom" label="Zoom" value={presentation.zoom} min={.25} max={4} display={`${Math.round(presentation.zoom * 100)}%`} onChange={zoom => onChange({ zoom })} /></div><button aria-label="Zoom visual in" onClick={() => onChange({ zoom: Math.min(4, Math.round((presentation.zoom + .1) * 100) / 100) })} className="studio-icon-button"><ZoomIn className="h-4 w-4" /></button></div>
     <SettingRange id="media-pan-x" label="Left / right" min={-100} max={100} step={1} value={presentation.panX} display={`${Math.round(presentation.panX)}%`} onChange={panX => onChange({ panX })} />
     <SettingRange id="media-pan-y" label="Up / down" min={-100} max={100} step={1} value={presentation.panY} display={`${Math.round(presentation.panY)}%`} onChange={panY => onChange({ panY })} />
@@ -21,6 +32,6 @@ export function MediaFramingControls({ asset, presentation, onChange, dragging, 
     <button onClick={onDragToggle} disabled={!visible} aria-pressed={dragging} className={cn('mt-2 flex w-full items-center justify-center gap-2 rounded-xl border px-3 py-3 text-sm disabled:opacity-40', dragging ? 'border-blue-400 bg-blue-400/10 text-blue-300' : 'border-border text-muted-foreground')}><Move className="h-4 w-4" />{dragging ? 'Position mode on · drag the visual' : 'Drag to position in preview'}</button>
     <p className="mt-2 text-[11px] leading-relaxed text-muted-foreground">Zoom in to reveal more movement. Fit shows the whole visual; Fill crops the edges.</p>
     <div className="mt-3 border-t border-border"><SettingToggle id="media-show-text" label="Show fact text over visual" value={presentation.showText} onChange={showText => onChange({ showText })} /></div>
-    <button onClick={() => onChange({ fit: 'contain', zoom: 1, panX: 0, panY: 0, rotation: 0, flip: false, showText: true })} className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3.5 w-3.5" />Reset framing</button>
+    <button onClick={() => onChange({ fit: 'contain', zoom: 1, panX: 0, panY: 0, rotation: 0, flip: false, showText: true, boxWidth: undefined, boxHeight: undefined })} className="mt-2 inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"><RotateCcw className="h-3.5 w-3.5" />Reset framing</button>
   </section>;
 }

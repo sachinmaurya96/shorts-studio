@@ -1,14 +1,16 @@
 import { useRef } from 'react';
 import { mediaGeometry } from '../lib/mediaPresentation';
 import { sourceSize } from '../lib/canvas';
+import type { Rect } from '../lib/layoutGeometry';
 import type { MediaPresentation } from '../types';
 
-export function MediaReframeOverlay({ element, presentation, onChange, splitRatio }: {
+/** `region` is the visual's area as fractions of the stage. */
+export function MediaReframeOverlay({ element, presentation, onChange, region }: {
   element: HTMLImageElement | HTMLVideoElement | null; presentation: MediaPresentation;
-  onChange: (patch: Partial<MediaPresentation>) => void; splitRatio: number;
+  onChange: (patch: Partial<MediaPresentation>) => void; region: Rect;
 }) {
   const gesture = useRef<{ pointerId: number; x: number; y: number; panX: number; panY: number; travelX: number; travelY: number } | null>(null);
-  return <div className="media-reframe-overlay" style={{ height: `${splitRatio * 100}%` }} role="group" aria-label="Drag visual to reposition it" tabIndex={0}
+  return <div className="media-reframe-overlay" style={{ left: `${region.x * 100}%`, top: `${region.y * 100}%`, width: `${region.width * 100}%`, height: `${region.height * 100}%` }} role="group" aria-label="Drag visual to reposition it" tabIndex={0}
     aria-description="Click and hold, then move your touchpad or mouse to reposition. Double-click or press Home to center. Arrow keys move the visual. Zoom in for more movement."
     onPointerDown={event => {
       if (!element || event.button !== 0 || gesture.current) return;
