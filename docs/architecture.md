@@ -64,7 +64,10 @@ public/
   camera-backgrounds/             Generated full-size WebP scenes, thumbnails, prompts
   mediapipe/                      Locally served MediaPipe WASM and runtime glue
   models/selfie_segmenter.tflite   Locally served person-segmentation model
-server/postMediaHelper.ts          Local X media download helper for dev and preview servers
+server/postMedia.ts                X media download helper (Web Request → streamed Response)
+server/postMediaHelper.ts          Vite plugin serving that helper in dev and preview
+api/post-media.ts                  Vercel Function serving that helper when deployed
+vercel.json                        Function duration and SPA fallback that leaves /api alone
 scripts/sync-camera-assets.mjs     Copies pinned WASM assets from node_modules
 archive/legacy-broadcast/          Inactive news/broadcast reference source
 .agents/skills/shorts-studio/       Project workflow skill
@@ -92,7 +95,7 @@ Legacy source is intentionally outside `src`, disconnected from routing, and ign
 | `couture-shorts:v1` localStorage | Video and workspace settings; merge new defaults to retain earlier preferences |
 | `couture-fact-draft:new` / `couture-fact-draft:<id>` | New or per-fact unfinished editor drafts |
 | `couture-editor:v1` localStorage | Legacy new-fact draft read during transition; cleared after the new draft is successfully added |
-| `couture-recordings:v1` localStorage | Recording ID, name, MIME-derived extension, time, duration, byte size, durable media reference |
+| `couture-recordings:v1` localStorage | Recording ID, name, MIME-derived extension, time, duration, byte size, durable media reference, optional `credits: { url, platform?, name?, username? }[]` (older takes have none) |
 | `couture-studio-media` IndexedDB, `files` store | Uploaded/recorded Blob keyed by UUID; referenced as `media:<uuid>` |
 
 `blob:` URLs are session-specific display URLs created from IndexedDB and never persisted. Media remains in the existing IndexedDB database; the refactor does not copy or erase recordings. A new empty v2 library stays empty and does not re-run the legacy migration. Storage write failures are visible; completed takes fall back to a download if persistence fails.
@@ -165,6 +168,8 @@ Verified for this workspace change: 15 format/viewport combinations, a silent 19
 
 ## Deleting recordings
 
+**Credits.** `ShortsStudio` collects `factCredit` for every fact that is current while a take is recording or paused, keyed by link. The collection resets when a take starts. The recorder reads it when the take stops and saves it as `credits`. A fact's credit is its imported creator (`post`), or its source when that is an `https://` link. `lib/postCredits.ts` turns credits into plain description text: creator, @handle, platform, and post link, plus one line that rights belong to the creators. Saved credits are validated when read. `CreditCopy` shows that text with a Copy button under each take, and for the current fact in Lineup. A credit line is attribution, not permission to reuse the video.
+
 Each saved take in Takes has a Delete button and a confirmation dialog. Confirming removes its metadata from `couture-recordings:v1` and its Blob from the IndexedDB `files` store. Cached object URLs are revoked after the deletion transaction completes. Other recordings and already downloaded files are preserved. Deletion is disabled during count-in, recording, saving, or another deletion. If metadata persistence fails, the video is not deleted; if IndexedDB deletion fails, the previous metadata list is restored and an error is shown. The dialog stays open for retry on failure.
 
 ## Fact transitions
@@ -185,7 +190,7 @@ For Bluesky, `lib/blueskyPost.ts` accepts `bsky.app/profile/{handle or DID}/post
 
 The import fills `post`, a short starting title (links removed, at most 100 characters), private notes with the full post text, and the source link when those fields are empty. Visuals are saved like uploads, before their `media:<id>` references enter the draft: best MP4 first, falling back to smaller MP4s over the 100 MB limit, never HLS. Cancelling, or a storage failure, removes any media already saved by that import. Saving a new imported post switches the global layout to X post.
 
-`video.twimg.com` returns 403 to downloads requested by another website. At the user's request (December 2026), each download asks X directly first, then retries through `/api/post-media?url=…`, served by `server/postMediaHelper.ts`. That Vite plugin runs only inside `npm run dev` and `npm run preview`. It fetches from Node without browser headers, and X allows that request. It accepts only HTTPS `video.twimg.com` and `pbs.twimg.com` URLs and refuses redirects. It passes through only image and video responses, enforces the 100 MB limit while streaming, and reports oversized files as 413 so the import tries a smaller MP4. Every helper response carries `x-post-media-helper: 1`. A static host answers the same path with its page or a 404, so the studio treats that as no helper and shows the inline notice asking the user to save the video from X. The notice also appears when X refuses the helper. Because of the direct attempt, the browser console shows X's 403 before the retry. Keep the host allowlist when changing the helper. X's terms may not allow this kind of download, and creators' videos are their copyright.
+`video.twimg.com` returns 403 to downloads requested by another website. At the user's request (December 2026), each download asks X directly first, then retries through `/api/post-media?url=…`. `server/postMedia.ts` implements the helper as a Web-standard `Request` → `Response` function. It is served by the Vite plugin in `server/postMediaHelper.ts` during `npm run dev` and `npm run preview`, and, at the user's later request, by the Vercel Function `api/post-media.ts` on deployment. It fetches server-side without browser headers, and X allows that request. Requests that browsers mark `Sec-Fetch-Site` other than `same-origin`/`none` get 403, so other websites cannot use a deployment as their X proxy; non-browser clients can still call it. Responses are streamed, which also avoids Vercel's 4.5 MB limit on buffered function responses. `vercel.json` gives the function 60 seconds and rewrites every non-`/api` path to `index.html`, so reloading `/shorts` works. Whether X serves Vercel's datacenter addresses can only be confirmed on a deployment; each import streams the video through the function and counts toward the project's Vercel usage. It accepts only HTTPS `video.twimg.com` and `pbs.twimg.com` URLs and refuses redirects. It passes through only image and video responses, enforces the 100 MB limit while streaming, and reports oversized files as 413 so the import tries a smaller MP4. Every helper response carries `x-post-media-helper: 1`. A host without the function answers the same path with its page or a 404, so the studio treats that as no helper and shows the inline notice asking the user to save the video from X. The notice also appears when X refuses the helper. Because of the direct attempt, the browser console shows X's 403 before the retry. Keep the host allowlist when changing the helper. X's terms may not allow this kind of download, and creators' videos are their copyright.
 
 The `post` layout (key `4`) renders entirely in `renderShorts`, so recordings match the preview. It never draws the series name or fact numbering; the creator row appears when the fact has `post` credit. `postStyle` in `couture-shorts:v1` selects the clip style; missing or invalid values use `full`.
 

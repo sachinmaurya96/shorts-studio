@@ -1,7 +1,11 @@
+// @vitest-environment node
+// The helpers run on Node or Vercel, where Request, AbortController, and streams are Node's own.
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { POST_MEDIA_PATH, handlePostMedia, postMediaSource } from '../../server/postMediaHelper';
+import { handlePostMedia } from '../../server/postMediaHelper';
+import { POST_MEDIA_PATH, postMediaSource } from '../../server/postMedia';
+import { GET } from '../../api/post-media';
 
 const VIDEO = 'https://video.twimg.com/ext_tw_video/1/pu/vid/1280x720/clip.mp4';
 let server: Server | undefined;
@@ -48,9 +52,26 @@ describe('local X media helper', () => {
     expect(response.headers.get('x-post-media-helper')).toBe('1');
   });
 
-  it('only answers GET requests', async () => {
+  it('only answers GET requests from the studio itself', async () => {
     const load = upstream('never');
-    expect((await (await helper(load))(VIDEO, { method: 'POST' })).status).toBe(405);
+    const request = await helper(load);
+    expect((await request(VIDEO, { method: 'POST' })).status).toBe(405);
+    expect((await request(VIDEO, { headers: { 'sec-fetch-site': 'cross-site' } })).status).toBe(403);
+    expect((await request(VIDEO, { headers: { 'sec-fetch-site': 'same-site' } })).status).toBe(403);
     expect(load).not.toHaveBeenCalled();
+  });
+});
+
+describe('deployed X media helper', () => {
+  it('streams an X video from the Vercel function at the same path', async () => {
+    const load = vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response('video-bytes', { headers: { 'content-type': 'video/mp4', 'content-length': '11' } }));
+    const response = await GET(new Request(`https://studio.example${POST_MEDIA_PATH}?url=${encodeURIComponent(VIDEO)}`, { headers: { 'sec-fetch-site': 'same-origin' } }));
+    expect(response.status).toBe(200);
+    expect(response.headers.get('x-post-media-helper')).toBe('1');
+    expect(response.body).toBeInstanceOf(ReadableStream);
+    expect(await response.text()).toBe('video-bytes');
+    expect(load).toHaveBeenCalledWith(new URL(VIDEO), expect.objectContaining({ redirect: 'error' }));
+    load.mockRestore();
+    expect((await GET(new Request(`https://studio.example${POST_MEDIA_PATH}?url=${encodeURIComponent('https://example.com/a.mp4')}`))).status).toBe(400);
   });
 });

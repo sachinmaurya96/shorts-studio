@@ -4,8 +4,10 @@ import { useLocalState } from '@/hooks/useLocalState';
 import { deleteMedia, readLocal, storeMedia } from '@/lib/storage';
 import { audioMix } from '../lib/clipAudio';
 import { pickRecordingType, recordingQualities, type RecordingOutput } from '../lib/recordingFormats';
+import type { PostCredit } from '../lib/postCredits';
 
-export interface SavedRecording { id: string; url: string; name: string; createdAt: string; seconds: number; size: number }
+/** `credits` lists the imported creators shown during the take; older takes have none. */
+export interface SavedRecording { id: string; url: string; name: string; createdAt: string; seconds: number; size: number; credits?: PostCredit[] }
 export type RecorderStatus = 'idle' | 'starting' | 'recording' | 'paused' | 'saving';
 
 export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
@@ -43,7 +45,7 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
     return () => window.removeEventListener('beforeunload', beforeUnload);
   }, [status]);
 
-  const start = useCallback(async (microphone: boolean, encoding: RecordingOutput = { format: 'mp4', quality: 'high' }) => {
+  const start = useCallback(async (microphone: boolean, encoding: RecordingOutput = { format: 'mp4', quality: 'high' }, credits: () => PostCredit[] = () => []) => {
     if (activeRef.current || deletingRef.current) return;
     activeRef.current = true; setStatus('starting'); setError(null);
     let captured: MediaStream | null = null;
@@ -104,7 +106,8 @@ export function useStageRecorder(stageRef: RefObject<HTMLDivElement>) {
         if (blob.size) {
           try {
             const url = await storeMedia(blob);
-            const saved = [{ id: crypto.randomUUID(), url, name, createdAt: new Date().toISOString(), seconds: secondsRef.current, size: blob.size }, ...readLocal<SavedRecording[]>('couture-recordings:v1', [])];
+            const takeCredits = credits();
+            const saved = [{ id: crypto.randomUUID(), url, name, createdAt: new Date().toISOString(), seconds: secondsRef.current, size: blob.size, ...(takeCredits.length ? { credits: takeCredits } : {}) }, ...readLocal<SavedRecording[]>('couture-recordings:v1', [])];
             localStorage.setItem('couture-recordings:v1', JSON.stringify(saved));
             setRecordings(saved);
             toast.success('Your Short is saved. Preview or download it below.');

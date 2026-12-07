@@ -13,6 +13,7 @@ import { mediaPresentation } from './lib/mediaPresentation';
 import { postClipSize } from './lib/layoutGeometry';
 import { sourceSize } from './lib/canvas';
 import { recordingFormats, recordingQualities, recordingType } from './lib/recordingFormats';
+import { factCredit, type PostCredit } from './lib/postCredits';
 import { StudioLibrary } from './components/StudioLibrary';
 import { useStudioHotkeys } from './hooks/useStudioHotkeys';
 import { StudioPreview } from './components/StudioPreview';
@@ -77,15 +78,23 @@ export default function ShortsStudio() {
     else void stageRef.current?.closest<HTMLElement>('.studio-preview-panel')?.requestFullscreen?.().catch(() => toast.error('Fullscreen is unavailable in this browser.'));
   }, []);
   const start = recorder.start;
+  // Every creator whose post appears during a take is credited on the saved take, keyed by link.
+  const takeCredits = useRef(new Map<string, PostCredit>());
+  useEffect(() => {
+    if (recorder.status === 'starting') takeCredits.current = new Map();
+    const credit = currentFact && (recorder.status === 'recording' || recorder.status === 'paused') ? factCredit(currentFact) : null;
+    if (credit) takeCredits.current.set(credit.url, credit);
+  }, [recorder.status, currentFact]);
   const startRecording = useCallback(() => {
     if (locked || !currentFact) return;
     setMuted(false);
     const output = { format: settings.recordingFormat, quality: settings.recordingQuality };
-    if (!settings.countIn) { void start(settings.microphone, output); return; }
+    const credits = () => [...takeCredits.current.values()];
+    if (!settings.countIn) { void start(settings.microphone, output, credits); return; }
     let remaining = 3; setCountdown(remaining);
     countTimer.current = setInterval(() => {
       remaining -= 1;
-      if (!remaining) { clearInterval(countTimer.current); setCountdown(null); void start(settings.microphone, output); }
+      if (!remaining) { clearInterval(countTimer.current); setCountdown(null); void start(settings.microphone, output, credits); }
       else setCountdown(remaining);
     }, 1000);
   }, [locked, currentFact, settings.countIn, settings.microphone, settings.recordingFormat, settings.recordingQuality, start]);
